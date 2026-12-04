@@ -5,22 +5,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-/** @param {string} dir */
-function walkMarkdown(dir) {
-  /** @type {string[]} */
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '.git') continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walkMarkdown(full));
-    else if (entry.isFile() && entry.name.endsWith('.md')) files.push(full);
-  }
-  return files;
-}
+import { walkMarkdown } from './lib/catalog.mjs';
+import { root } from './lib/paths.mjs';
 
 /** Strip optional title: path "title" or path 'title' */
 function linkTarget(raw) {
@@ -46,7 +32,7 @@ function collectRelativeTargets(file, body) {
   const found = [];
   const patterns = [
     /!\[[^\]]*\]\(([^)]+)\)/g, // images
-    /\[[^\]]*\]\(([^)]+)\)/g, // links (also matches image alt links; dedupe by position later)
+    /\[[^\]]*\]\(([^)]+)\)/g, // links
   ];
 
   for (const re of patterns) {
@@ -56,7 +42,7 @@ function collectRelativeTargets(file, body) {
       const raw = match[1];
       const target = linkTarget(raw);
       if (!target || target.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(target)) {
-        continue; // anchors and absolute URLs
+        continue;
       }
       const line = scan.slice(0, match.index).split('\n').length;
       found.push({ raw, target, line });
@@ -65,12 +51,16 @@ function collectRelativeTargets(file, body) {
   return found;
 }
 
-const mdFiles = walkMarkdown(root);
+const mdFiles = [
+  path.join(root, 'README.md'),
+  ...walkMarkdown(root),
+];
 /** @type {string[]} */
 const errors = [];
 let checked = 0;
 
 for (const file of mdFiles) {
+  if (!fs.existsSync(file)) continue;
   const body = fs.readFileSync(file, 'utf8');
   const relFile = path.relative(root, file);
   const seen = new Set();
@@ -81,7 +71,7 @@ for (const file of mdFiles) {
     seen.add(key);
 
     const withoutHash = target.split('#')[0];
-    if (!withoutHash) continue; // same-file anchor only
+    if (!withoutHash) continue;
 
     const resolved = path.resolve(path.dirname(file), withoutHash);
     checked += 1;

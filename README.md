@@ -2,6 +2,17 @@
 
 Personal quick-reference sheets for day-to-day tooling. Open a file in your editor or Markdown preview; diagrams in `vim/` use local SVGs.
 
+## Searchable viewer
+
+Browse and search every sheet in one local page (no npm install):
+
+```bash
+npm run build    # generates viewer/
+npm start        # http://127.0.0.1:4173/
+```
+
+Or open [`viewer/index.html`](viewer/index.html) after building. Press `/` to focus search.
+
 ## Index
 
 ### React
@@ -48,10 +59,10 @@ Personal quick-reference sheets for day-to-day tooling. Open a file in your edit
 | [display.md](css/display.md) | CSS `display` values and property behavior |
 | [images.md](HTML/images.md) | `<img>`, `<picture>`, `srcset`, responsive images |
 
-## Verify links
+## Verify
 
 ```bash
-npm test
+npm test         # link check + rebuild viewer + viewer unit tests
+npm run lint     # relative Markdown/image link check
+npm run build    # regenerate viewer/
 ```
-
-Checks that relative Markdown and image links resolve on disk (no install required).
