@@ -103,7 +103,24 @@
       "Rebasing branches",
       "Conflict labels during a rebase",
       "Rebase controls",
-      "Pushing after a rebase"
+      "Pushing after a rebase",
+      "Worktrees",
+      "List linked worktrees",
+      "New branch from current HEAD in a sibling folder",
+      "New branch starting from origin/main (detached tracking setup)",
+      "Remove when finished (after merge/delete branch)",
+      "If the folder was deleted manually:",
+      "Pull request workflow",
+      "Start a PR branch",
+      "... commits ...",
+      "or guided:",
+      "Summary",
+      "Test plan",
+      "Review / update an open PR",
+      "Push more commits on the same branch — the PR updates automatically",
+      "Sync with main",
+      "Merge and clean up",
+      "Handy one-liners"
     ]
   },
   {

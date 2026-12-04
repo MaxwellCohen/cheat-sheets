@@ -51,7 +51,7 @@ Or open [`viewer/index.html`](viewer/index.html) after building. Press `/` to fo
 | ----- | ------------- |
 | [vim-motions.md](vim/vim-motions.md) | Motions, operators, text objects (+ SVG diagrams) |
 | [my-neovim.md](vim/my-neovim.md) | LazyVim / Neovim keymaps |
-| [git.md](git/git.md) | Favorite Git settings, daily tips, rebase |
+| [git.md](git/git.md) | Settings, daily tips, rebase, worktrees, PRs |
 
 ### Web platform
 

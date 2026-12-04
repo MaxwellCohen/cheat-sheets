@@ -6,6 +6,8 @@ Favorite settings, daily commands, and rebase notes for real workflows.
 - [Everyday commands](#everyday-commands)
 - [Daily usage tips](#daily-usage-tips)
 - [Rebasing branches](#rebasing-branches)
+- [Worktrees](#worktrees)
+- [Pull request workflow](#pull-request-workflow)
 
 # Git settings to make your life better
 
@@ -158,3 +160,90 @@ git push --force-with-lease
 
 > [!IMPORTANT]
 > After rebasing a branch that already exists on the remote, a normal `git push` will be rejected. Use `git push --force-with-lease` (not bare `-f`) so you do not clobber commits someone else pushed.
+
+# Worktrees
+
+A **worktree** is a second checkout of the same repo so you can work on two branches without stashing or cloning again.
+
+```bash
+# List linked worktrees
+git worktree list
+
+# New branch from current HEAD in a sibling folder
+git worktree add ../cheat-sheets-hotfix hotfix/login
+
+# New branch starting from origin/main (detached tracking setup)
+git fetch origin
+git worktree add -b feature/search ../cheat-sheets-search origin/main
+
+# Remove when finished (after merge/delete branch)
+git worktree remove ../cheat-sheets-hotfix
+# If the folder was deleted manually:
+git worktree prune
+```
+
+Notes:
+
+- Each worktree has its own working tree and index; the `.git` dir is shared.
+- Do not check out the **same branch** in two worktrees.
+- Great for review-while-coding, agent worktrees, or long-running fixes beside `main`.
+
+# Pull request workflow
+
+Assuming GitHub CLI (`gh`) is installed and authenticated.
+
+## Start a PR branch
+
+```bash
+git fetch origin
+git switch -c feature/short-name origin/main
+# ... commits ...
+git push -u origin HEAD
+gh pr create --fill
+# or guided:
+gh pr create --title "Add searchable viewer" --body "$(cat <<'EOF'
+## Summary
+- What changed and why
+
+## Test plan
+- [ ] npm test
+- [ ] npm run build && npm start
+EOF
+)"
+```
+
+## Review / update an open PR
+
+```bash
+gh pr status
+gh pr view
+gh pr checks
+gh pr diff
+# Push more commits on the same branch — the PR updates automatically
+git push
+```
+
+## Sync with main
+
+```bash
+git fetch origin
+git rebase origin/main
+git push --force-with-lease
+```
+
+## Merge and clean up
+
+```bash
+gh pr merge --squash --delete-branch
+git switch main
+git pull
+git branch -d feature/short-name   # if local branch still exists
+```
+
+## Handy one-liners
+
+```bash
+gh pr checkout 42                  # review someone else's PR locally
+gh pr create --web                 # open the browser create form
+gh pr comment --body "LGTM after rebase"
+```
