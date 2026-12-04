@@ -468,6 +468,34 @@
     ]
   },
   {
+    "id": "tanstack/query",
+    "path": "tanstack/query.md",
+    "title": "TanStack Query Cheat Sheet",
+    "category": "TanStack",
+    "headings": [
+      "TanStack Query Cheat Sheet",
+      "Installation",
+      "optional Devtools",
+      "Mental model",
+      "Provider setup",
+      "Query keys",
+      "useQuery",
+      "Status flags (v5)",
+      "useMutation",
+      "Optimistic update (list item)",
+      "Invalidation & cache writes",
+      "Prefetch & initial data",
+      "Dependent queries",
+      "Parallel queries",
+      "Infinite queries",
+      "Suspense",
+      "Useful defaults cheat sheet",
+      "Error handling patterns",
+      "When not to use Query",
+      "See also"
+    ]
+  },
+  {
     "id": "tanstack/start",
     "path": "tanstack/start.md",
     "title": "TanStack Start + TanStack Router Cheat Sheet",

@@ -79,19 +79,21 @@ Libraries add caching, refetching, deduplication, and loading/error state. Prefe
 
 ### React Query (TanStack Query)
 
+Full reference: [tanstack/query.md](../tanstack/query.md) (keys, mutations, invalidation, infinite queries, Suspense).
+
 ```tsx
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
 
 function UserProfile({ userId }: { userId: string }) {
-  const { data: user, isLoading, error, refetch } = useQuery({
+  const { data: user, isPending, error, refetch } = useQuery({
     queryKey: ['user', userId],
     queryFn: () => fetch(`/api/users/${userId}`).then((r) => r.json()),
     staleTime: 60_000, // consider data fresh for 1 min
   });
 
-  if (isLoading) return <Spinner />;
+  if (isPending) return <Spinner />;
   if (error) return <Error message={String(error)} />;
   if (!user) return null;
   return <div>{user.name}</div>;

@@ -35,6 +35,7 @@ Or open [`viewer/index.html`](viewer/index.html) after building. Press `/` to fo
 | Sheet | What it’s for |
 | ----- | ------------- |
 | [start.md](tanstack/start.md) | TanStack Start + Router |
+| [query.md](tanstack/query.md) | TanStack Query (React Query) |
 | [table.md](tanstack/table.md) | TanStack Table |
 
 ### Docker
