@@ -78,7 +78,7 @@ Definitions of React-specific terms and phrases, drawn from the [React documenta
 
 **flushSync** — A React DOM API that forces React to flush updates to the DOM synchronously inside the callback. Rare; use when you need to read the DOM immediately after a state update (e.g. scroll to a newly added list item). [flushSync](https://react.dev/reference/react-dom/flushSync), [Manipulating the DOM with Refs](https://react.dev/learn/manipulating-the-dom-with-refs)
 
-**forwardRef** — A React API that wraps a component so it can receive a `ref` from the parent and pass it to a child DOM node (or expose a custom handle via **useImperativeHandle**). Use when you need to access the underlying DOM element or customize what the parent sees when it uses a ref. [forwardRef](https://react.dev/reference/react/forwardRef)
+**forwardRef** — A React API that wraps a component so it can receive a `ref` from the parent and pass it to a child DOM node (or expose a custom handle via **useImperativeHandle**). Needed on React 18 and earlier. In **React 19+**, function components can accept `ref` as a regular prop, so `forwardRef` is usually unnecessary. [forwardRef](https://react.dev/reference/react/forwardRef)
 
 **Fragment** — `<>...</>` or `<Fragment>`. Lets you group JSX children without adding an extra DOM node. Use `<Fragment key={...}>` when you need a key (e.g. in a list). [Fragment](https://react.dev/reference/react/Fragment)
 
@@ -238,7 +238,7 @@ Definitions of React-specific terms and phrases, drawn from the [React documenta
 
 **useId** — A Hook that generates a unique ID string stable across server and client. Use for accessibility attributes (e.g. `aria-describedby`, `id`/`htmlFor` pairs). Do not use for list **keys** or cache keys. [useId](https://react.dev/reference/react/useId)
 
-**useImperativeHandle** — A Hook that customizes what a parent sees when it uses a ref on your component. You expose a limited API (e.g. only `focus()`) instead of the full DOM node. Used with `forwardRef`. [useImperativeHandle](https://react.dev/reference/react/useImperativeHandle), [Manipulating the DOM with Refs](https://react.dev/learn/manipulating-the-dom-with-refs)
+**useImperativeHandle** — A Hook that customizes what a parent sees when it uses a ref on your component. You expose a limited API (e.g. only `focus()`) instead of the full DOM node. Pair with a `ref` prop (React 19+) or `forwardRef` (React 18). [useImperativeHandle](https://react.dev/reference/react/useImperativeHandle), [Manipulating the DOM with Refs](https://react.dev/learn/manipulating-the-dom-with-refs)
 
 **useInsertionEffect** — A version of **useEffect** that runs before DOM mutations (before layout effects). Use for CSS-in-JS libraries that inject styles so they exist before layout runs. Cleanup runs in reverse order. Prefer `useEffect` when you don’t need to run before layout. [useInsertionEffect](https://react.dev/reference/react/useInsertionEffect)
 
