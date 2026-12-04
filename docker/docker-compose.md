@@ -1,5 +1,7 @@
 # Docker Compose Cheat Sheet
 
+For single-container `docker` CLI commands (run, logs, volumes, prune), see [docker-commands.md](docker-commands.md).
+
 ## What Docker Compose Is
 
 Docker Compose is a tool for running **multi-container applications** with one config file, usually `compose.yml`.
