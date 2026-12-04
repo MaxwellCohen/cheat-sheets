@@ -1,97 +1,160 @@
-
 # Git cheat sheet
 
-This cheat sheet is a collection of my favorite git commands and tips.
+Favorite settings, daily commands, and rebase notes for real workflows.
 
-- [Git cheat sheet](#git-cheat-sheet)
-- [Git settings to make your life better](#git-settings-to-make-your-life-better)
-- [Daily usage Tips](#daily-usage-tips)
-  - [Checkout previous branch](#checkout-previous-branch)
-  - [Add to changes to last commit](#add-to-changes-to-last-commit)
-  - [Stash all files including untracked](#stash-all-files-including-untracked)
+- [Git settings](#git-settings-to-make-your-life-better)
+- [Everyday commands](#everyday-commands)
+- [Daily usage tips](#daily-usage-tips)
 - [Rebasing branches](#rebasing-branches)
-
 
 # Git settings to make your life better
 
 ```bash
-# create a remote branch on push without having to do `git branch --set-upstream-to <remote-branch>`. This is my favorite "new" get feature. 
+# Create a remote tracking branch on first push without
+# `git branch --set-upstream-to <remote-branch>`. Favorite "new" Git feature.
 
-git config --global push.autoSetupRemote true;
+git config --global push.autoSetupRemote true
 
-# set VSCode as default editor for git commits messages
-git config --global core.editor "code --wait";
+# VS Code as the editor for commit messages
+git config --global core.editor "code --wait"
 
+# Remember how you resolved a conflict so rerere can reuse it next time
+git config --global rerere.enabled true
 
-# git rerere is a tool that helps you avoid the merge conflicts by remembering the state of the files after the last merge.
-git config rerere.enabled true;
-
-# some of my favorite git aliases 
-git config --global alias.co checkout;
-git config --global alias.ci commit;
-git config --global alias.st status;
-git config --global alias.br branch;
-git config --global alias.unstage 'reset HEAD --';  # unstage all changes
-git config --global alias.last 'log -1 HEAD';  # show last commit
-git config --global alias.undo 'reset HEAD~1';  # undo last commit
-git config --global alias.main 'checkout main';  # checkout main branch
-git config --global alias.logs log; # I never remember the command to show logs is log or logs so it is now both 
-
+# Favorite aliases
+git config --global alias.co checkout
+git config --global alias.ci commit
+git config --global alias.st status
+git config --global alias.br branch
+git config --global alias.unstage 'reset HEAD --'   # unstage paths
+git config --global alias.last 'log -1 HEAD'        # show last commit
+git config --global alias.undo 'reset HEAD~1'       # undo last commit (keeps files)
+git config --global alias.main 'checkout main'      # checkout main
+git config --global alias.logs log                  # "log" vs "logs" both work
 ```
 
-# Daily usage Tips 
+# Everyday commands
 
-## Checkout previous branch 
-
-`-` is a special character in git that refers to the previous branch
+## Status, diff, log
 
 ```bash
+git status
+git status -sb                 # short branch + file status
+git diff                       # unstaged changes
+git diff --staged              # staged changes
+git diff main...HEAD           # commits on this branch since it diverged from main
+git log --oneline --graph -20
+git log --oneline --author='you' --since='2 weeks ago'
+```
+
+## Stage, commit, restore
+
+```bash
+git add -p                     # stage hunks interactively
+git add <path>
+git restore <path>             # discard unstaged working-tree changes
+git restore --staged <path>    # unstage, keep working tree
+git commit -m "message"
+git commit --amend --no-edit   # fold staged changes into last commit
+```
+
+## Branches and remotes
+
+```bash
+git switch -c feature/foo      # create + switch (or: git checkout -b)
+git switch main
+git branch -d feature/foo      # delete merged local branch
+git branch -vv                 # local branches + tracking remotes
+git fetch origin
+git pull --rebase              # update current branch onto remote tip
+git push
+git push -u origin HEAD        # first push + set upstream (also covered by autoSetupRemote)
+```
+
+## Stash
+
+```bash
+git stash -u                   # stash tracked + untracked
+git stash list
+git stash pop
+git stash drop
+```
+
+# Daily usage tips
+
+## Checkout previous branch
+
+`-` refers to the previous branch (like `cd -`).
+
+```bash
+git switch -
+# or
+git checkout -
+# with alias:
 git co -
 ```
 
+## Fold changes into the last commit
+
+Safe when the commit is **only yours** and has not been shared, or when you intentionally rewrite a branch tip.
+
 ```bash
-git checkout -
-```
-
-## Add to changes to last commit
-
-```bash 
 git add .
-
 git commit --amend --no-edit
-
 git push --force-with-lease
 ```
 
+Prefer `--force-with-lease` over `--force` so you do not overwrite new remote commits you have not fetched.
 
 ## Stash all files including untracked
+
 ```bash
 git stash -u
 ```
-Note: oh my zsh git addon has `gstu` alias for this too
+
+Note: Oh My Zsh’s git plugin has a `gstu` alias for this.
 
 # Rebasing branches
 
-Rebasing checkouts out the branch you are rebasing and then applies the changes from the branch you are rebasing onto. 
+`git rebase <onto>` replays your current branch’s commits **on top of** `<onto>`.
 
-`git rebase -i <branch-to-rebase-onto>`
+Example: update `feature` onto latest `main`:
 
-The current changes are changes from the branch you are rebasing onto and the incoming changes are changes from the branch you are rebasing.
+```bash
+git switch feature
+git fetch origin
+git rebase origin/main
+```
 
--current changes -- "production code"
+Interactive rebase (reorder, squash, edit):
 
--incoming changes -- **my** changes.
+```bash
+git rebase -i origin/main
+```
 
-when you rebase you can use the following commands to help you:
+### Conflict labels during a rebase
 
-- `git rebase --continue` - continue the rebase process
-- `git rebase --abort` - abort the rebase process
-- `git rebase --skip` - skip the current commit
-- `git rebase --edit-todo` - edit the todo list
-- `git rebase --onto <new-branch> <branch-to-rebase-onto>` - rebase onto a new branch
+During a rebase conflict, Git’s “ours” / “theirs” are **inverted** compared to a merge:
+
+| Label | Means during rebase |
+| ----- | ------------------- |
+| Current / “ours” (`--ours`) | The branch you are rebasing **onto** (e.g. `main`) |
+| Incoming / “theirs” (`--theirs`) | The commit being replayed from **your** branch |
+
+### Rebase controls
+
+- `git rebase --continue` — continue after resolving conflicts and `git add`
+- `git rebase --abort` — abort and restore the pre-rebase state
+- `git rebase --skip` — drop the commit that caused the conflict
+- `git rebase --edit-todo` — edit the interactive todo list mid-rebase
+
+### Pushing after a rebase
+
+Rewriting history changes commit SHAs. Update a remote branch with a lease-protected force push:
+
+```bash
+git push --force-with-lease
+```
 
 > [!IMPORTANT]
-> When pushing a rebased branch to github/gitlab/bitbucket make sure to do a force push `git push -f` or you might not see your changes 
-
-
-
+> After rebasing a branch that already exists on the remote, a normal `git push` will be rejected. Use `git push --force-with-lease` (not bare `-f`) so you do not clobber commits someone else pushed.

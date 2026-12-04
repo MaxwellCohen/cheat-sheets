@@ -88,17 +88,19 @@ const [state, dispatch] = useReducer(reducer, { count: 0 });
 const inputRef = useRef<HTMLInputElement>(null);
 ```
 
-**useImperativeHandle** — expose a custom handle to the parent (use with `forwardRef`):
+**useImperativeHandle** — expose a custom handle to the parent. In React 19+, take `ref` as a normal prop (no `forwardRef`). On React 18, wrap with `forwardRef` instead.
 
 ```tsx
-const Input = forwardRef(function Input(props, ref) {
+function Input({ ref, ...props }: ComponentProps<'input'> & { ref?: Ref<InputHandle> }) {
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => ({
     focus: () => inputRef.current?.focus(),
     scrollIntoView: () => inputRef.current?.scrollIntoView(),
   }), []);
   return <input ref={inputRef} {...props} />;
-});
+}
+
+type InputHandle = { focus: () => void; scrollIntoView: () => void };
 
 // Parent can call ref.current.focus() or ref.current.scrollIntoView()
 ```
@@ -200,18 +202,22 @@ A **custom hook** is a function whose name starts with `use` and that calls othe
 
 ### Common examples
 
-**useLocalStorage** — Sync state with localStorage:
+**useLocalStorage** — Sync state with localStorage (SSR-safe read; skips write when `window` is missing):
 
 ```tsx
 function useLocalStorage<T>(key: string, initial: T): [T, (v: T) => void] {
   const [state, setState] = useState<T>(() => {
+    if (typeof window === 'undefined') return initial;
     try {
-      return JSON.parse(localStorage.getItem(key) ?? '') ?? initial;
+      const raw = localStorage.getItem(key);
+      if (raw === null) return initial;
+      return JSON.parse(raw) as T;
     } catch {
       return initial;
     }
   });
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     localStorage.setItem(key, JSON.stringify(state));
   }, [key, state]);
   return [state, setState];
@@ -270,7 +276,7 @@ function useInputs<T extends Record<string, string>>(initialState: T) {
 
 ```tsx
 function usePrevious<T>(value: T): T | undefined {
-  const ref = useRef<T>();
+  const ref = useRef<T | undefined>(undefined);
   useEffect(() => {
     ref.current = value;
   });
@@ -278,16 +284,21 @@ function usePrevious<T>(value: T): T | undefined {
 }
 ```
 
-**useOnClickOutside** — Click-outside detection:
+**useOnClickOutside** — Outside click/tap detection (mouse + touch):
 
 ```tsx
-function useOnClickOutside(ref: RefObject<HTMLElement>, handler: () => void) {
+function useOnClickOutside(ref: RefObject<HTMLElement | null>, handler: () => void) {
   useEffect(() => {
-    const listener = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) handler();
+    const listener = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (ref.current && target && !ref.current.contains(target)) handler();
     };
     document.addEventListener('mousedown', listener);
-    return () => document.removeEventListener('mousedown', listener);
+    document.addEventListener('touchstart', listener);
+    return () => {
+      document.removeEventListener('mousedown', listener);
+      document.removeEventListener('touchstart', listener);
+    };
   }, [ref, handler]);
 }
 ```

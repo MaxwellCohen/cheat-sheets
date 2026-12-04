@@ -1,0 +1,11 @@
+{
+  "name": "cheat-sheets",
+  "private": true,
+  "description": "Personal developer cheat sheets",
+  "scripts": {
+    "test": "node scripts/check-links.mjs",
+    "lint": "node scripts/check-links.mjs",
+    "typecheck": "node -e \"console.log('typecheck: skipped (markdown-only repo)')\"",
+    "build": "node -e \"console.log('build: skipped (markdown-only repo)')\""
+  }
+}
