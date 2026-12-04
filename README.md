@@ -47,3 +47,11 @@ Personal quick-reference sheets for day-to-day tooling. Open a file in your edit
 | ----- | ------------- |
 | [display.md](css/display.md) | CSS `display` values and property behavior |
 | [images.md](HTML/images.md) | `<img>`, `<picture>`, `srcset`, responsive images |
+
+## Verify links
+
+```bash
+npm test
+```
+
+Checks that relative Markdown and image links resolve on disk (no install required).
