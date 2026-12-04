@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadCatalog, searchCatalog, titleFromMarkdown } from './lib/catalog.mjs';
+import { loadCatalog, searchCatalog, titleFromMarkdown, headingsFromMarkdown } from './lib/catalog.mjs';
 import { markdownToHtml, rewriteHref, escapeHtml, slugify } from './lib/markdown.mjs';
 import { viewerDir } from './lib/paths.mjs';
 
@@ -37,7 +37,8 @@ test('slugify builds heading ids', () => {
 });
 
 test('rewriteHref maps md links to hash ids and assets', () => {
-  assert.equal(rewriteHref('my-neovim.md', 'vim'), '#vim/my-neovim');
+  assert.equal(rewriteHref('my-neovim.md', 'vim'), '#vim--my-neovim');
+  assert.equal(rewriteHref('../react/hooks.md', 'tanstack'), '#react--hooks');
   assert.equal(rewriteHref('hjkl-compass.svg', 'vim'), 'assets/vim/hjkl-compass.svg');
   assert.equal(rewriteHref('https://example.com', 'vim'), 'https://example.com');
   assert.equal(rewriteHref('#section', 'vim'), '#section');
@@ -89,6 +90,11 @@ test('titleFromMarkdown uses first h1', () => {
   assert.equal(titleFromMarkdown('intro\n\n# Real Title\n'), 'Real Title');
 });
 
+test('headingsFromMarkdown ignores # inside fences', () => {
+  const headings = headingsFromMarkdown('# Title\n\n```bash\n# not a heading\n```\n\n## Real\n');
+  assert.deepEqual(headings, ['Title', 'Real']);
+});
+
 test('searchCatalog ranks title hits above body', () => {
   const sheets = loadCatalog();
   const hooks = searchCatalog(sheets, 'hooks');
@@ -98,11 +104,24 @@ test('searchCatalog ranks title hits above body', () => {
   const rebase = searchCatalog(sheets, 'force-with-lease');
   assert.ok(rebase.some((h) => h.sheet.path === 'git/git.md'));
 
+  const query = searchCatalog(sheets, 'invalidateQueries');
+  assert.ok(query.some((h) => h.sheet.path === 'tanstack/query.md'));
+
+  const worktrees = searchCatalog(sheets, 'worktree');
+  assert.ok(worktrees.some((h) => h.sheet.path === 'git/git.md'));
+
   const empty = searchCatalog(sheets, '   ');
   assert.equal(empty.length, sheets.length);
 
   const miss = searchCatalog(sheets, 'zzznomatchtermzzz');
   assert.equal(miss.length, 0);
+});
+
+test('sheet ids never contain slashes (hash routing)', () => {
+  const sheets = loadCatalog();
+  assert.ok(sheets.every((s) => !s.id.includes('/')));
+  assert.ok(sheets.some((s) => s.id === 'tanstack--query'));
+  assert.ok(sheets.some((s) => s.id === 'HTML--images' || s.id === 'html--images'));
 });
 
 test('viewer build output exists and embeds sheets', () => {

@@ -49,7 +49,9 @@ export function titleFromMarkdown(body) {
 export function headingsFromMarkdown(body) {
   /** @type {string[]} */
   const headings = [];
-  for (const line of body.split('\n')) {
+  // Ignore fenced code so shell comments like `# optional` are not headings.
+  const withoutFences = body.replace(/```[\s\S]*?```/g, (block) => block.replace(/[^\n]/g, ' '));
+  for (const line of withoutFences.split('\n')) {
     const m = line.match(/^#{1,6}\s+(.+)$/);
     if (m) headings.push(m[1].replace(/[#*`[\]]/g, '').trim());
   }
@@ -83,7 +85,12 @@ export function sheetMeta(absPath) {
   const headings = headingsFromMarkdown(body);
   const searchText = searchTextFromMarkdown(body);
   return {
-    id: rel.replace(/\.md$/i, '').replace(/[^\w/-]+/g, '-'),
+    // Use -- between path segments so URL hashes stay single-segment (no "/").
+    id: rel
+      .replace(/\.md$/i, '')
+      .split('/')
+      .join('--')
+      .replace(/[^\w-]+/g, '-'),
     path: rel,
     title,
     category: CATEGORY_BY_DIR[top] ?? 'Other',

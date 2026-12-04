@@ -1,6 +1,6 @@
 [
   {
-    "id": "css/display",
+    "id": "css--display",
     "path": "css/display.md",
     "title": "CSS Display Properties",
     "category": "Web platform",
@@ -32,7 +32,7 @@
     ]
   },
   {
-    "id": "docker/docker-commands",
+    "id": "docker--docker-commands",
     "path": "docker/docker-commands.md",
     "title": "Docker Commands Cheat Sheet",
     "category": "Docker",
@@ -52,7 +52,7 @@
     ]
   },
   {
-    "id": "docker/docker-compose",
+    "id": "docker--docker-compose",
     "path": "docker/docker-compose.md",
     "title": "Docker Compose Cheat Sheet",
     "category": "Docker",
@@ -77,18 +77,13 @@
     ]
   },
   {
-    "id": "git/git",
+    "id": "git--git",
     "path": "git/git.md",
     "title": "Git cheat sheet",
     "category": "Git",
     "headings": [
       "Git cheat sheet",
       "Git settings to make your life better",
-      "Create a remote tracking branch on first push without",
-      "git branch --set-upstream-to <remote-branch>. Favorite \"new\" Git feature.",
-      "VS Code as the editor for commit messages",
-      "Remember how you resolved a conflict so rerere can reuse it next time",
-      "Favorite aliases",
       "Everyday commands",
       "Status, diff, log",
       "Stage, commit, restore",
@@ -96,8 +91,6 @@
       "Stash",
       "Daily usage tips",
       "Checkout previous branch",
-      "or",
-      "with alias:",
       "Fold changes into the last commit",
       "Stash all files including untracked",
       "Rebasing branches",
@@ -105,26 +98,16 @@
       "Rebase controls",
       "Pushing after a rebase",
       "Worktrees",
-      "List linked worktrees",
-      "New branch from current HEAD in a sibling folder",
-      "New branch starting from origin/main (detached tracking setup)",
-      "Remove when finished (after merge/delete branch)",
-      "If the folder was deleted manually:",
       "Pull request workflow",
       "Start a PR branch",
-      "... commits ...",
-      "or guided:",
-      "Summary",
-      "Test plan",
       "Review / update an open PR",
-      "Push more commits on the same branch — the PR updates automatically",
       "Sync with main",
       "Merge and clean up",
       "Handy one-liners"
     ]
   },
   {
-    "id": "HTML/images",
+    "id": "HTML--images",
     "path": "HTML/images.md",
     "title": "Images in HTML",
     "category": "Web platform",
@@ -179,7 +162,7 @@
     ]
   },
   {
-    "id": "react/async-react",
+    "id": "react--async-react",
     "path": "react/async-react.md",
     "title": "Async React",
     "category": "React",
@@ -215,7 +198,7 @@
     ]
   },
   {
-    "id": "react/compiler",
+    "id": "react--compiler",
     "path": "react/compiler.md",
     "title": "React Compiler Optimizations Cheat Sheet",
     "category": "React",
@@ -275,7 +258,7 @@
     ]
   },
   {
-    "id": "react/data-fetching-react",
+    "id": "react--data-fetching-react",
     "path": "react/data-fetching-react.md",
     "title": "Data fetching in React",
     "category": "React",
@@ -298,7 +281,7 @@
     ]
   },
   {
-    "id": "react/highcharts",
+    "id": "react--highcharts",
     "path": "react/highcharts.md",
     "title": "Highcharts + React",
     "category": "React",
@@ -321,7 +304,7 @@
     ]
   },
   {
-    "id": "react/hooks",
+    "id": "react--hooks",
     "path": "react/hooks.md",
     "title": "React Hooks",
     "category": "React",
@@ -346,7 +329,7 @@
     ]
   },
   {
-    "id": "react/react-component-types",
+    "id": "react--react-component-types",
     "path": "react/react-component-types.md",
     "title": "Types of React Components in Next.js App Router",
     "category": "React",
@@ -382,7 +365,7 @@
     ]
   },
   {
-    "id": "react/react-concepts",
+    "id": "react--react-concepts",
     "path": "react/react-concepts.md",
     "title": "React Concepts",
     "category": "React",
@@ -391,7 +374,7 @@
     ]
   },
   {
-    "id": "react/react-glossary",
+    "id": "react--react-glossary",
     "path": "react/react-glossary.md",
     "title": "React Glossary",
     "category": "React",
@@ -418,7 +401,7 @@
     ]
   },
   {
-    "id": "react/recharts",
+    "id": "react--recharts",
     "path": "react/recharts.md",
     "title": "Recharts",
     "category": "React",
@@ -440,7 +423,7 @@
     ]
   },
   {
-    "id": "react/xstate",
+    "id": "react--xstate",
     "path": "react/xstate.md",
     "title": "XState in React",
     "category": "React",
@@ -485,14 +468,13 @@
     ]
   },
   {
-    "id": "tanstack/query",
+    "id": "tanstack--query",
     "path": "tanstack/query.md",
     "title": "TanStack Query Cheat Sheet",
     "category": "TanStack",
     "headings": [
       "TanStack Query Cheat Sheet",
       "Installation",
-      "optional Devtools",
       "Mental model",
       "Provider setup",
       "Query keys",
@@ -513,7 +495,7 @@
     ]
   },
   {
-    "id": "tanstack/start",
+    "id": "tanstack--start",
     "path": "tanstack/start.md",
     "title": "TanStack Start + TanStack Router Cheat Sheet",
     "category": "TanStack",
@@ -540,7 +522,7 @@
     ]
   },
   {
-    "id": "tanstack/table",
+    "id": "tanstack--table",
     "path": "tanstack/table.md",
     "title": "TanStack Table Cheat Sheet",
     "category": "TanStack",
@@ -577,7 +559,7 @@
     ]
   },
   {
-    "id": "vim/my-neovim",
+    "id": "vim--my-neovim",
     "path": "vim/my-neovim.md",
     "title": "Neovim Cheat Sheet (LazyVim)",
     "category": "Editor",
@@ -603,7 +585,7 @@
     ]
   },
   {
-    "id": "vim/vim-motions",
+    "id": "vim--vim-motions",
     "path": "vim/vim-motions.md",
     "title": "Vim motions",
     "category": "Editor",

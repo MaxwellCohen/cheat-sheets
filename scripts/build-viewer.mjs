@@ -352,8 +352,16 @@ const indexHtml = `<!DOCTYPE html>
       syncCurrent();
     }
 
+    function sheetIdFromHash() {
+      const raw = location.hash.replace(/^#/, '');
+      if (!raw) return '';
+      // Prefer longest matching sheet id (ids use --, not /).
+      const ids = Object.keys(byId).sort((a, b) => b.length - a.length);
+      return ids.find((id) => raw === id || raw.startsWith(id + '--')) || raw;
+    }
+
     function syncCurrent() {
-      const id = location.hash.replace(/^#/, '').split('/')[0];
+      const id = sheetIdFromHash();
       for (const btn of nav.querySelectorAll('button[data-id]')) {
         btn.setAttribute('aria-current', btn.getAttribute('data-id') === id ? 'page' : 'false');
       }
@@ -369,6 +377,12 @@ const indexHtml = `<!DOCTYPE html>
       syncCurrent();
       content.focus({ preventScroll: true });
       content.scrollTop = 0;
+      // Jump to in-sheet heading when hash is sheetId--heading
+      const raw = location.hash.replace(/^#/, '');
+      if (raw.startsWith(id + '--')) {
+        const el = document.getElementById(raw);
+        if (el) el.scrollIntoView();
+      }
     }
 
     function refresh() {
@@ -382,7 +396,7 @@ const indexHtml = `<!DOCTYPE html>
 
     searchInput.addEventListener('input', refresh);
     window.addEventListener('hashchange', () => {
-      const id = location.hash.replace(/^#/, '').split('/')[0];
+      const id = sheetIdFromHash();
       if (id && byId[id]) openSheet(id, false);
     });
     window.addEventListener('keydown', (e) => {
@@ -399,7 +413,7 @@ const indexHtml = `<!DOCTYPE html>
     });
 
     refresh();
-    const initial = location.hash.replace(/^#/, '').split('/')[0];
+    const initial = sheetIdFromHash();
     if (initial && byId[initial]) openSheet(initial, false);
     else if (sheets[0]) openSheet(sheets[0].id, false);
   </script>

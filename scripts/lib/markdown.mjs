@@ -48,8 +48,12 @@ export function rewriteHref(href, sheetDir) {
     resolved = parts.join('/');
   }
   if (resolved.endsWith('.md')) {
-    const id = resolved.replace(/\.md$/i, '');
-    return `#${id}${hash ? `/${hash}` : ''}`;
+    const id = resolved
+      .replace(/\.md$/i, '')
+      .split('/')
+      .join('--')
+      .replace(/[^\w-]+/g, '-');
+    return hash ? `#${id}--${slugify(hash)}` : `#${id}`;
   }
   // images and other assets are copied under assets/<path>
   return `assets/${resolved}${hash ? `#${hash}` : ''}`;
@@ -78,7 +82,7 @@ export function inlineMarkdown(text, sheetDir) {
   out = out.replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
   // bold / italic
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  out = out.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>');
+  out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
   out = out.replace(/_([^_]+)_/g, '<em>$1</em>');
   return out;
 }
