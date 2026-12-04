@@ -26,12 +26,20 @@ export function slugify(text) {
     .replace(/\s+/g, '-');
 }
 
+/** Allow only safe absolute URL schemes in rendered links/images. */
+export function isSafeAbsoluteUrl(href) {
+  return /^(https?:|mailto:)/i.test(href);
+}
+
 /**
  * @param {string} href
  * @param {string} sheetDir posix dir of the source .md (e.g. "vim")
  */
 export function rewriteHref(href, sheetDir) {
-  if (!href || href.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(href)) return href;
+  if (!href || href.startsWith('#')) return href;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+    return isSafeAbsoluteUrl(href) ? href : '#';
+  }
   const [pathPart, hash = ''] = href.split('#');
   if (!pathPart) return href;
   let resolved;
@@ -73,11 +81,14 @@ export function inlineMarkdown(text, sheetDir) {
   // links
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label, href) => {
     const dest = rewriteHref(href, sheetDir);
-    const external = /^[a-z][a-z0-9+.-]*:/i.test(href);
+    const external = isSafeAbsoluteUrl(href);
     const rel = external ? ' rel="noopener noreferrer"' : '';
     const target = external ? ' target="_blank"' : '';
     return `<a href="${escapeHtml(dest)}"${target}${rel}>${label}</a>`;
   });
+  // Drop javascript:/data: images after rewriteHref neutralized them to "#"
+  out = out.replace(/<img src="#"([^>]*)>/g, '<!-- blocked image -->');
+
   // inline code
   out = out.replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
   // bold / italic
