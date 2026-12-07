@@ -169,14 +169,15 @@ A **worktree** is a second checkout of the same repo so you can work on two bran
 # List linked worktrees
 git worktree list
 
-# New branch from current HEAD in a sibling folder
+# Check out an existing branch in a sibling folder
 git worktree add ../cheat-sheets-hotfix hotfix/login
 
-# New branch starting from origin/main (detached tracking setup)
+# Create a new branch starting from origin/main
+# (--no-track: don't make origin/main the new branch's upstream)
 git fetch origin
-git worktree add -b feature/search ../cheat-sheets-search origin/main
+git worktree add --no-track -b feature/search ../cheat-sheets-search origin/main
 
-# Remove when finished (after merge/delete branch)
+# Remove when finished (the branch itself is kept; refuses if the tree is dirty)
 git worktree remove ../cheat-sheets-hotfix
 # If the folder was deleted manually:
 git worktree prune
@@ -185,7 +186,7 @@ git worktree prune
 Notes:
 
 - Each worktree has its own working tree and index; the `.git` dir is shared.
-- Do not check out the **same branch** in two worktrees.
+- A branch can be checked out in only **one** worktree at a time; Git refuses a second checkout.
 - Great for review-while-coding, agent worktrees, or long-running fixes beside `main`.
 
 # Pull request workflow
@@ -234,10 +235,12 @@ git push --force-with-lease
 ## Merge and clean up
 
 ```bash
+# Squash-merge, delete the remote + local branch, and switch to main
 gh pr merge --squash --delete-branch
-git switch main
 git pull
-git branch -d feature/short-name   # if local branch still exists
+# If the local branch is still around: -D, because a squash merge
+# leaves it "not fully merged" and plain -d refuses
+git branch -D feature/short-name
 ```
 
 ## Handy one-liners

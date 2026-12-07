@@ -34,17 +34,17 @@ How common CSS properties behave when different `display` values are applied. Be
 
 ## Notes
 
-- `**none`:** Element not rendered; no box. All layout/sizing properties are irrelevant.
-- `**contents`:** Element’s box is removed; children take its place in the parent. Sizing, margin, and padding on the element don’t create a box (no layout effect). Avoid on focusable/interactive elements.
-- `**block`:** Full-width by default; width/height and all margins/padding participate in layout.
-- `**flow-root`:** Like block but establishes a new block formatting context (BFC): contains floats, margin doesn’t collapse with in-flow children.
-- `**inline`:** Vertical margin/padding don’t affect line layout (they are painted and can overlap adjacent lines; line height is unchanged). Width/height ignored. Flows with text.
-- `**inline-block`:** Inline for outer flow; accepts block-like width/height and full margin/padding.
-- `**list-item`:** Block-level plus list marker; `list-style-`* and `::marker` apply.
-- `**inline list-item`:** Inline flow with list marker; vertical margin/padding/width/height behave like `inline`.
-- `**flex` / `inline-flex`:** Flex layout; `inline-flex` makes the container size to content inline. Float/clear ignored. Flex properties apply to flex items.
-- `**grid` / `inline-grid`:** Grid layout; `inline-grid` makes the container size to content inline. Grid properties apply to grid items.
-- `**table` / `inline-table`:** Table layout; `table-`* and cell display (e.g. `table-cell`) apply. `inline-table` flows inline; use `border-spacing` for cell spacing (no `gap`).
+- **`none`:** Element not rendered; no box. All layout/sizing properties are irrelevant.
+- **`contents`:** Element’s box is removed; children take its place in the parent. Sizing, margin, and padding on the element don’t create a box (no layout effect). Avoid on focusable/interactive elements.
+- **`block`:** Full-width by default; width/height and all margins/padding participate in layout.
+- **`flow-root`:** Like block but establishes a new block formatting context (BFC): contains floats, margin doesn’t collapse with in-flow children.
+- **`inline`:** Vertical margin/padding don’t affect line layout (they are painted and can overlap adjacent lines; line height is unchanged). Width/height ignored. Flows with text.
+- **`inline-block`:** Inline for outer flow; accepts block-like width/height and full margin/padding.
+- **`list-item`:** Block-level plus list marker; `list-style-*` and `::marker` apply.
+- **`inline list-item`:** Inline flow with list marker; vertical margin/padding/width/height behave like `inline`.
+- **`flex` / `inline-flex`:** Flex layout; `inline-flex` makes the container size to content inline. Float/clear ignored. Flex properties apply to flex items.
+- **`grid` / `inline-grid`:** Grid layout; `inline-grid` makes the container size to content inline. Grid properties apply to grid items.
+- **`table` / `inline-table`:** Table layout; `table-*` and cell display (e.g. `table-cell`) apply. `inline-table` flows inline; use `border-spacing` for cell spacing (no `gap`).
 
 ## Flowchart: How to Pick a `display` Property
 
@@ -273,7 +273,7 @@ Hybrid: flows inline like text but respects width, height, and all margins/paddi
 
 ### `display: list-item`
 
-Block-level element that also shows a list marker. Use when you need a marker on a non-`<li>` element or custom list styling with `list-style-`* and `::marker`.
+Block-level element that also shows a list marker. Use when you need a marker on a non-`<li>` element or custom list styling with `list-style-*` and `::marker`.
 
 **Properties:**
 
@@ -619,7 +619,7 @@ CSS Grid container. Creates a 2D grid layout for precise positioning.
 
 ### `display: table` / `display: inline-table`
 
-Table layout without using `<table>`: use `display: table`, `table-row`, `table-cell` (and optionally `table-caption`) with `table-`* properties. Use `border-spacing` for cell spacing (no `gap`). `inline-table` makes the table flow inline.
+Table layout without using `<table>`: use `display: table`, `table-row`, `table-cell` (and optionally `table-caption`) with `table-*` properties. Use `border-spacing` for cell spacing (no `gap`). `inline-table` makes the table flow inline.
 
 **Example:**
 
@@ -752,8 +752,8 @@ Table layout without using `<table>`: use `display: table`, `table-row`, `table-
 3. **Use `grid` for 2D layouts** - When you need both row and column control
 4. **Use `display: flow-root` for BFC needs** - Prefer over `overflow: hidden` when you need to contain floats or prevent margin collapse without clipping content
 5. **Avoid `display: contents` on interactive elements** - It breaks accessibility
-6. `**inline-block` for horizontal lists** - When you need items side-by-side with dimensions
-7. `**display: none` vs `visibility: hidden`** - `none` removes from flow, `hidden` keeps space
+6. **`inline-block` for horizontal lists** - When you need items side-by-side with dimensions
+7. **`display: none` vs `visibility: hidden`** - `none` removes from flow, `hidden` keeps space
 8. **Reset display when needed** - Use `display: revert` or `display: unset` to restore inherited or initial display
 9. **Test responsive behavior** - Different displays behave differently on mobile
 

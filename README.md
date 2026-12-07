@@ -4,14 +4,15 @@ Personal quick-reference sheets for day-to-day tooling. Open a file in your edit
 
 ## Searchable viewer
 
-Browse and search every sheet in one local page (no npm install):
+Browse and search every sheet in one local page (Node 20+, no `npm install`):
 
 ```bash
-npm run build    # generates viewer/
-npm start        # http://127.0.0.1:4173/
+npm start            # builds viewer/ and serves http://127.0.0.1:4173/
+npm start -- 8080    # same, on another port
+npm run build        # build only, then open viewer/index.html directly
 ```
 
-Or open [`viewer/index.html`](viewer/index.html) after building. Press `/` to focus search.
+Press `/` to focus search, `Enter` to open the best match (matches are highlighted), `Esc` to clear. `viewer/` is generated from the Markdown on every build and is not committed. The viewer renders a Markdown subset: Mermaid diagrams show as source, and raw HTML is shown as text.
 
 ## Index
 
@@ -63,7 +64,6 @@ Or open [`viewer/index.html`](viewer/index.html) after building. Press `/` to fo
 ## Verify
 
 ```bash
-npm test         # link check + rebuild viewer + viewer unit tests
-npm run lint     # relative Markdown/image link check
-npm run build    # regenerate viewer/
+npm test         # link check + build viewer + renderer/search/server tests
+npm run lint     # relative Markdown/image link check only
 ```

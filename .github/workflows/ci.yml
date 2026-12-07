@@ -8,18 +8,12 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Lint (link check)
-        run: npm run lint
-      - name: Test (links + viewer)
+      - name: Test (link check + viewer build + viewer tests)
         run: npm test
-      - name: Build viewer
-        run: npm run build
-      - name: Typecheck / format stubs
-        run: |
-          npm run typecheck
-          npm run format

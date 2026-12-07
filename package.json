@@ -5,10 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-viewer.mjs",
-    "start": "node scripts/serve-viewer.mjs",
+    "start": "node scripts/build-viewer.mjs && node scripts/serve-viewer.mjs",
     "test": "node scripts/check-links.mjs && node scripts/build-viewer.mjs && node scripts/check-viewer.mjs",
-    "lint": "node scripts/check-links.mjs",
-    "typecheck": "node -e \"console.log('typecheck: skipped (no TypeScript sources)')\"",
-    "format": "node -e \"console.log('format: skipped (no formatter configured)')\""
+    "lint": "node scripts/check-links.mjs"
   }
 }

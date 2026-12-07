@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { sheetIdFromPath } from './markdown.mjs';
 import { root } from './paths.mjs';
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'viewer', 'scripts']);
@@ -24,7 +25,7 @@ export function walkMarkdown(dir = root) {
   /** @type {string[]} */
   const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(entry.name)) continue;
+    if (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.')) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walkMarkdown(full));
     else if (entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'README.md') {
@@ -38,22 +39,28 @@ export function walkMarkdown(dir = root) {
  * @param {string} body
  */
 export function titleFromMarkdown(body) {
-  const m = body.match(/^#\s+(.+)$/m);
-  return m ? m[1].trim() : 'Untitled';
+  return headingsFromMarkdown(body, 1)[0] ?? 'Untitled';
 }
 
 /**
+ * Plain-text headings (markup stripped), optionally only up to `maxLevel`.
  * @param {string} body
+ * @param {number} [maxLevel]
  * @returns {string[]}
  */
-export function headingsFromMarkdown(body) {
+export function headingsFromMarkdown(body, maxLevel = 6) {
   /** @type {string[]} */
   const headings = [];
   // Ignore fenced code so shell comments like `# optional` are not headings.
   const withoutFences = body.replace(/```[\s\S]*?```/g, (block) => block.replace(/[^\n]/g, ' '));
   for (const line of withoutFences.split('\n')) {
-    const m = line.match(/^#{1,6}\s+(.+)$/);
-    if (m) headings.push(m[1].replace(/[#*`[\]]/g, '').trim());
+    const m = line.match(/^(#{1,6})\s+(.+)$/);
+    if (!m || m[1].length > maxLevel) continue;
+    const text = m[2]
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/[#*`[\]]/g, '')
+      .trim();
+    if (text) headings.push(text);
   }
   return headings;
 }
@@ -85,12 +92,7 @@ export function sheetMeta(absPath) {
   const headings = headingsFromMarkdown(body);
   const searchText = searchTextFromMarkdown(body);
   return {
-    // Use -- between path segments so URL hashes stay single-segment (no "/").
-    id: rel
-      .replace(/\.md$/i, '')
-      .split('/')
-      .join('--')
-      .replace(/[^\w-]+/g, '-'),
+    id: sheetIdFromPath(rel),
     path: rel,
     title,
     category: CATEGORY_BY_DIR[top] ?? 'Other',
@@ -109,6 +111,7 @@ export function loadCatalog() {
 
 /**
  * Ranked search over catalog entries.
+ * Must stay self-contained: build-viewer inlines this function's source into the page.
  * @param {ReturnType<typeof sheetMeta>[]} sheets
  * @param {string} query
  */

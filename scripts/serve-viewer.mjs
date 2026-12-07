@@ -9,8 +9,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { viewerDir } from './lib/paths.mjs';
 
-const port = Number(process.argv[2] || process.env.PORT || 4173);
-
 /** @type {Record<string, string>} */
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -33,7 +31,13 @@ const viewerPrefix = viewerRoot.endsWith(path.sep) ? viewerRoot : viewerRoot + p
  * @param {string} pathname
  */
 export function resolveViewerPath(pathname) {
-  let rel = decodeURIComponent(pathname || '/');
+  let rel;
+  try {
+    rel = decodeURIComponent(pathname || '/');
+  } catch {
+    return null; // malformed percent-encoding
+  }
+  if (rel.includes('\0')) return null;
   if (rel === '/') rel = 'index.html';
   rel = rel.replace(/^\/+/, '');
   const filePath = path.resolve(viewerRoot, rel);
@@ -44,8 +48,14 @@ export function resolveViewerPath(pathname) {
 export function createViewerServer() {
   return http.createServer((req, res) => {
     try {
-      const url = new URL(req.url || '/', 'http://127.0.0.1');
-      const filePath = resolveViewerPath(url.pathname);
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' }).end('Method not allowed');
+        return;
+      }
+      // Take the path straight from the request line: new URL() would normalize "/../" away
+      // before the traversal check sees it.
+      const pathname = (req.url || '/').split(/[?#]/)[0];
+      const filePath = resolveViewerPath(pathname);
       if (!filePath) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Forbidden');
         return;
@@ -55,10 +65,16 @@ export function createViewerServer() {
         return;
       }
       const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
+      res.writeHead(200, {
+        'Content-Type': TYPES[ext] || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-cache',
+      });
+      if (req.method === 'HEAD') res.end();
+      else fs.createReadStream(filePath).pipe(res);
     } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }).end(String(err));
+      console.error(err);
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Internal error');
     }
   });
 }
@@ -72,8 +88,18 @@ if (isMain) {
     console.error('serve-viewer: viewer/index.html missing — run npm run build first');
     process.exit(1);
   }
+  const port = Number(process.argv[2] || process.env.PORT || 4173);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    console.error('serve-viewer: invalid port');
+    process.exit(1);
+  }
   const server = createViewerServer();
+  server.on('error', (err) => {
+    console.error(`serve-viewer: ${err.message}`);
+    process.exit(1);
+  });
   server.listen(port, '127.0.0.1', () => {
-    console.log(`serve-viewer: http://127.0.0.1:${port}/`);
+    const { port: bound } = /** @type {import('node:net').AddressInfo} */ (server.address());
+    console.log(`serve-viewer: http://127.0.0.1:${bound}/`);
   });
 }

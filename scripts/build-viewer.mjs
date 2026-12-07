@@ -4,52 +4,29 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadCatalog } from './lib/catalog.mjs';
-import { markdownToHtml, escapeHtml } from './lib/markdown.mjs';
+import { loadCatalog, searchCatalog } from './lib/catalog.mjs';
+import { markdownToHtml } from './lib/markdown.mjs';
 import { root, viewerDir } from './lib/paths.mjs';
 
 const assetsDir = path.join(viewerDir, 'assets');
-
-function rimraf(dir) {
-  fs.rmSync(dir, { recursive: true, force: true });
-}
-
-/**
- * Copy binary/text assets referenced by relative image links (SVGs, etc.).
- * @param {string} absMd
- * @param {string} body
- */
-function copyLinkedAssets(absMd, body) {
-  const dir = path.dirname(absMd);
-  const re = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-  let m;
-  while ((m = re.exec(body)) !== null) {
-    const target = m[1];
-    if (!target || target.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-    const withoutHash = target.split('#')[0];
-    const src = path.resolve(dir, withoutHash);
-    if (!fs.existsSync(src) || !fs.statSync(src).isFile()) continue;
-    const rel = path.relative(root, src);
-    const dest = path.join(assetsDir, rel);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(src, dest);
-  }
-}
+const CATEGORY_ORDER = ['React', 'TanStack', 'Docker', 'Editor', 'Git', 'Web platform', 'Other'];
 
 const sheets = loadCatalog();
-rimraf(viewerDir);
+fs.rmSync(viewerDir, { recursive: true, force: true });
 fs.mkdirSync(assetsDir, { recursive: true });
 
+/** Repo-relative paths of non-Markdown files the sheets link to (images etc.). */
+/** @type {Set<string>} */
+const assets = new Set();
 /** @type {object[]} */
 const payload = [];
 
 for (const sheet of sheets) {
-  const abs = path.join(root, sheet.path);
-  copyLinkedAssets(abs, sheet.body);
   const sheetDir = path.posix.dirname(sheet.path);
   const html = markdownToHtml(sheet.body, {
     sheetDir: sheetDir === '.' ? '' : sheetDir,
     idPrefix: `${sheet.id}--`,
+    onAsset: (rel) => assets.add(rel),
   });
   payload.push({
     id: sheet.id,
@@ -62,12 +39,22 @@ for (const sheet of sheets) {
   });
 }
 
-const categories = [...new Set(payload.map((s) => s.category))].sort((a, b) => {
-  const order = ['React', 'TanStack', 'Docker', 'Editor', 'Git', 'Web platform', 'Other'];
-  return order.indexOf(a) - order.indexOf(b) || a.localeCompare(b);
-});
+for (const rel of assets) {
+  const src = path.join(root, rel);
+  // Only regular files outside viewer/ itself; dangling links are check-links' job.
+  if (src.startsWith(viewerDir + path.sep) || !fs.existsSync(src) || !fs.statSync(src).isFile()) continue;
+  const dest = path.join(assetsDir, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(src, dest);
+}
 
-const dataJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+const rank = (c) => (CATEGORY_ORDER.includes(c) ? CATEGORY_ORDER.indexOf(c) : CATEGORY_ORDER.length);
+const categories = [...new Set(payload.map((s) => s.category))].sort(
+  (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+);
+
+/** JSON that is safe inside an inline <script> (no "</script>" or "<!--" can appear). */
+const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 const indexHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -75,6 +62,7 @@ const indexHtml = `<!DOCTYPE html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cheat sheets</title>
+  <link rel="icon" href="data:," />
   <style>
     :root {
       --bg: #0f1419;
@@ -86,7 +74,6 @@ const indexHtml = `<!DOCTYPE html>
       --accent-soft: rgba(61, 156, 240, 0.15);
       --border: #2c3846;
       --code-bg: #0b1015;
-      --ok: #3ecf8e;
       --warn: #e6b84d;
       --radius: 10px;
       --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
@@ -103,6 +90,7 @@ const indexHtml = `<!DOCTYPE html>
         --accent-soft: rgba(23, 105, 196, 0.12);
         --border: #d5dee8;
         --code-bg: #eef2f7;
+        --warn: #9a6700;
       }
     }
     * { box-sizing: border-box; }
@@ -179,30 +167,28 @@ const indexHtml = `<!DOCTYPE html>
     .cat {
       margin: 0.75rem 0.5rem 0.25rem;
       font-size: 0.7rem;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
     }
-    .nav button {
+    .nav a {
       display: block;
-      width: 100%;
-      text-align: left;
-      border: 0;
-      background: transparent;
       color: var(--text);
+      text-decoration: none;
       padding: 0.45rem 0.65rem;
       border-radius: 8px;
-      cursor: pointer;
-      font: inherit;
       font-size: 0.92rem;
     }
-    .nav button:hover { background: var(--panel-2); }
-    .nav button[aria-current="page"] {
+    .nav a:hover { background: var(--panel-2); }
+    .nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .content:focus { outline: none; }
+    .nav a[aria-current="page"] {
       background: var(--accent-soft);
       color: var(--accent);
       font-weight: 600;
     }
-    .nav button .path {
+    .nav a .path {
       display: block;
       font-size: 0.72rem;
       color: var(--muted);
@@ -218,7 +204,7 @@ const indexHtml = `<!DOCTYPE html>
       border-bottom: 1px solid var(--border);
       background: color-mix(in srgb, var(--panel) 85%, transparent);
     }
-    .toolbar h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+    .toolbar .title { font-weight: 600; }
     .toolbar .hint { color: var(--muted); font-size: 0.8rem; }
     .content {
       overflow: auto;
@@ -254,7 +240,13 @@ const indexHtml = `<!DOCTYPE html>
       margin: 1rem 0; padding: 0.5rem 1rem; border-left: 3px solid var(--accent);
       background: var(--accent-soft); color: var(--text);
     }
-    .empty { color: var(--muted); padding: 2rem 0; }
+    .content blockquote > :first-child { margin-top: 0; }
+    .content blockquote > :last-child { margin-bottom: 0; }
+    .content .alert-title { font-weight: 700; color: var(--accent); }
+    .content .alert-warning, .content .alert-caution { border-left-color: var(--warn); }
+    .content .alert-warning .alert-title, .content .alert-caution .alert-title { color: var(--warn); }
+    .content li > ul, .content li > ol { margin: 0.2rem 0; }
+    .empty { color: var(--muted); padding: 2rem 0.5rem; }
     mark {
       background: color-mix(in srgb, var(--warn) 45%, transparent);
       color: inherit;
@@ -280,7 +272,7 @@ const indexHtml = `<!DOCTYPE html>
     </aside>
     <main class="main">
       <div class="toolbar">
-        <h2 id="sheet-title">Select a sheet</h2>
+        <span class="title" id="sheet-title"></span>
         <span class="hint" id="sheet-path"></span>
       </div>
       <article class="content" id="content" tabindex="-1">
@@ -288,148 +280,168 @@ const indexHtml = `<!DOCTYPE html>
       </article>
     </main>
   </div>
-  <script id="sheets-data" type="application/json">${dataJson}</script>
+  <script id="sheets-data" type="application/json">${scriptJson(payload)}</script>
   <script>
     const sheets = JSON.parse(document.getElementById('sheets-data').textContent);
-    const byId = Object.fromEntries(sheets.map((s) => [s.id, s]));
+    const byId = new Map(sheets.map((s) => [s.id, s]));
+    const categories = ${scriptJson(categories)};
     const nav = document.getElementById('nav');
     const searchInput = document.getElementById('search');
     const searchMeta = document.getElementById('search-meta');
     const content = document.getElementById('content');
     const sheetTitle = document.getElementById('sheet-title');
     const sheetPath = document.getElementById('sheet-path');
-    const categories = ${JSON.stringify(categories)};
+    let currentId = '';
+    let hits = [];
 
-    function search(query) {
-      const q = query.trim().toLowerCase();
-      if (!q) return sheets.map((s) => ({ sheet: s, score: 0 }));
-      const terms = q.split(/\\s+/).filter(Boolean);
-      const hits = [];
-      for (const sheet of sheets) {
-        const title = sheet.title.toLowerCase();
-        const pathL = sheet.path.toLowerCase();
-        const headings = sheet.headings.join('\\n').toLowerCase();
-        const body = sheet.searchText.toLowerCase();
-        let score = 0;
-        let ok = true;
-        for (const term of terms) {
-          if (title.includes(term)) score += 100;
-          else if (pathL.includes(term)) score += 80;
-          else if (headings.includes(term)) score += 40;
-          else if (body.includes(term)) score += 10;
-          else { ok = false; break; }
-        }
-        if (ok) hits.push({ sheet, score });
-      }
-      hits.sort((a, b) => b.score - a.score || a.sheet.title.localeCompare(b.sheet.title));
-      return hits;
-    }
+    // Same function the tests exercise (scripts/lib/catalog.mjs).
+    const searchCatalog = ${searchCatalog.toString()};
 
-    function renderNav(hits) {
-      const grouped = new Map(categories.map((c) => [c, []]));
-      for (const hit of hits) {
-        const list = grouped.get(hit.sheet.category) || grouped.get('Other') || [];
-        list.push(hit);
-        grouped.set(hit.sheet.category, list);
-      }
-      const parts = [];
-      for (const [cat, list] of grouped) {
-        if (!list.length) continue;
-        parts.push('<div class="cat">' + cat + '</div>');
-        for (const { sheet } of list) {
-          parts.push(
-            '<button type="button" data-id="' + sheet.id + '">' +
-              sheet.title +
-              '<span class="path">' + sheet.path + '</span>' +
-            '</button>'
-          );
+    const queryTerms = () => searchInput.value.trim().toLowerCase().split(/\\s+/).filter(Boolean);
+
+    function renderNav() {
+      const ranked = queryTerms().length > 0;
+      const frag = document.createDocumentFragment();
+      const addLink = ({ sheet }) => {
+        const a = document.createElement('a');
+        a.href = '#' + sheet.id;
+        a.dataset.id = sheet.id;
+        a.textContent = sheet.title;
+        const p = document.createElement('span');
+        p.className = 'path';
+        p.textContent = sheet.path;
+        a.append(p);
+        frag.append(a);
+      };
+      if (!hits.length) {
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.textContent = 'No matches';
+        frag.append(p);
+      } else if (ranked) {
+        hits.forEach(addLink); // best match first
+      } else {
+        for (const cat of categories) {
+          const h = document.createElement('h2');
+          h.className = 'cat';
+          h.textContent = cat;
+          frag.append(h);
+          hits.filter((hit) => hit.sheet.category === cat).forEach(addLink);
         }
       }
-      nav.innerHTML = parts.join('') || '<p class="empty">No matches</p>';
-      for (const btn of nav.querySelectorAll('button[data-id]')) {
-        btn.addEventListener('click', () => openSheet(btn.getAttribute('data-id')));
-      }
+      nav.replaceChildren(frag);
       syncCurrent();
-    }
-
-    function sheetIdFromHash() {
-      const raw = location.hash.replace(/^#/, '');
-      if (!raw) return '';
-      // Prefer longest matching sheet id (ids use --, not /).
-      const ids = Object.keys(byId).sort((a, b) => b.length - a.length);
-      return ids.find((id) => raw === id || raw.startsWith(id + '--')) || raw;
     }
 
     function syncCurrent() {
-      const id = sheetIdFromHash();
-      for (const btn of nav.querySelectorAll('button[data-id]')) {
-        btn.setAttribute('aria-current', btn.getAttribute('data-id') === id ? 'page' : 'false');
+      for (const a of nav.querySelectorAll('a[data-id]')) {
+        if (a.dataset.id === currentId) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
       }
     }
 
-    function openSheet(id, push = true) {
-      const sheet = byId[id];
+    /** Hash is "<sheet id>" or "<sheet id>--<heading slug>". */
+    function parseHash() {
+      let raw = location.hash.slice(1);
+      try { raw = decodeURIComponent(raw); } catch {}
+      if (byId.has(raw)) return { id: raw, anchor: '' };
+      let best = '';
+      for (const id of byId.keys()) {
+        if (raw.startsWith(id + '--') && id.length > best.length) best = id;
+      }
+      return best ? { id: best, anchor: raw } : null;
+    }
+
+    /** Render the current sheet and wrap search-term matches in <mark>. */
+    function renderContent() {
+      const sheet = byId.get(currentId);
       if (!sheet) return;
-      if (push) history.pushState(null, '', '#' + id);
+      content.innerHTML = sheet.html; // built by scripts/lib/markdown.mjs, which escapes all sheet text
+      const terms = queryTerms();
+      if (!terms.length) return;
+      const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      for (const node of nodes) {
+        const text = node.nodeValue;
+        const lower = text.toLowerCase();
+        if (lower.length !== text.length) continue;
+        const frag = document.createDocumentFragment();
+        let pos = 0;
+        while (pos < text.length) {
+          let at = -1;
+          let len = 0;
+          for (const term of terms) {
+            const k = lower.indexOf(term, pos);
+            if (k !== -1 && (at === -1 || k < at)) { at = k; len = term.length; }
+          }
+          if (at === -1) break;
+          const mark = document.createElement('mark');
+          mark.textContent = text.slice(at, at + len);
+          frag.append(text.slice(pos, at), mark);
+          pos = at + len;
+        }
+        if (pos > 0) {
+          frag.append(text.slice(pos));
+          node.replaceWith(frag);
+        }
+      }
+    }
+
+    /** Show the sheet named by the URL hash (first sheet when there is none yet). */
+    function route(moveFocus) {
+      const target = parseHash() || (currentId ? null : sheets[0] && { id: sheets[0].id, anchor: '' });
+      if (!target) return;
+      const sheet = byId.get(target.id);
+      currentId = sheet.id;
       sheetTitle.textContent = sheet.title;
       sheetPath.textContent = sheet.path;
-      content.innerHTML = sheet.html;
+      document.title = sheet.title + ' — Cheat sheets';
+      renderContent();
       syncCurrent();
-      content.focus({ preventScroll: true });
-      content.scrollTop = 0;
-      // Jump to in-sheet heading when hash is sheetId--heading
-      const raw = location.hash.replace(/^#/, '');
-      if (raw.startsWith(id + '--')) {
-        const el = document.getElementById(raw);
-        if (el) el.scrollIntoView();
-      }
+      if (moveFocus) content.focus({ preventScroll: true });
+      const el = (target.anchor && document.getElementById(target.anchor)) || content.querySelector('mark');
+      if (el) el.scrollIntoView({ block: target.anchor ? 'start' : 'center' });
+      else content.scrollTop = 0;
     }
 
     function refresh() {
-      const hits = search(searchInput.value);
-      const q = searchInput.value.trim();
-      searchMeta.textContent = q
+      hits = searchCatalog(sheets, searchInput.value);
+      searchMeta.textContent = queryTerms().length
         ? hits.length + ' match' + (hits.length === 1 ? '' : 'es')
         : sheets.length + ' sheets';
-      renderNav(hits);
+      renderNav();
+      renderContent();
     }
 
     searchInput.addEventListener('input', refresh);
-    window.addEventListener('hashchange', () => {
-      const id = sheetIdFromHash();
-      if (id && byId[id]) openSheet(id, false);
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey) {
-        e.preventDefault();
-        searchInput.focus();
-        searchInput.select();
-      }
-      if (e.key === 'Escape' && document.activeElement === searchInput) {
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && hits.length) {
+        const hash = '#' + hits[0].sheet.id;
+        if (location.hash === hash) route(true);
+        else location.hash = hash;
+      } else if (e.key === 'Escape') {
         searchInput.value = '';
         refresh();
         searchInput.blur();
       }
     });
+    window.addEventListener('hashchange', () => route(true));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+    });
 
     refresh();
-    const initial = sheetIdFromHash();
-    if (initial && byId[initial]) openSheet(initial, false);
-    else if (sheets[0]) openSheet(sheets[0].id, false);
+    route(false);
   </script>
 </body>
 </html>
 `;
 
 fs.writeFileSync(path.join(viewerDir, 'index.html'), indexHtml, 'utf8');
-fs.writeFileSync(
-  path.join(viewerDir, 'sheets.json'),
-  JSON.stringify(
-    payload.map(({ id, path: p, title, category, headings }) => ({ id, path: p, title, category, headings })),
-    null,
-    2,
-  ) + '\n',
-  'utf8',
-);
 
 console.log(`build-viewer: wrote ${payload.length} sheets → ${path.relative(root, viewerDir)}/`);

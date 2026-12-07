@@ -1,6 +1,6 @@
 # TanStack Query Cheat Sheet
 
-[TanStack Query](https://tanstack.com/query/latest) (React Query) is a client-side async state library: caching, deduping, background refetch, mutations, and invalidation. This sheet is React-focused (`@tanstack/react-query`). Pair with router loaders / Server Components when data should load on the server — see [data-fetching-react.md](../react/data-fetching-react.md) and [start.md](start.md).
+[TanStack Query](https://tanstack.com/query/latest) (React Query) is a client-side async state library: caching, deduping, background refetch, mutations, and invalidation. This sheet is React-focused (`@tanstack/react-query`) and targets **v5**, the current major. Pair with router loaders / Server Components when data should load on the server — see [data-fetching-react.md](../react/data-fetching-react.md) and [start.md](start.md).
 
 ## Installation
 
@@ -26,9 +26,8 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,      // 1 min — avoid refetch storms
-      retry: 1,
-      refetchOnWindowFocus: true,
+      staleTime: 60_000,      // 1 min — avoid refetch storms (default 0)
+      retry: 1,               // default 3
     },
   },
 })
@@ -45,7 +44,7 @@ export function App() {
 
 ## Query keys
 
-Keys must be serializable arrays. Put every variable the fetch depends on into the key.
+Keys must be arrays of JSON-serializable values. They are hashed deterministically, so object key order does not matter but array order does. Put every variable the fetch depends on into the key.
 
 ```tsx
 ['todos']
@@ -95,12 +94,14 @@ function Todo({ id }: { id: string }) {
 
 | Flag | Meaning |
 | ---- | ------- |
-| `isPending` | No cached data yet |
-| `isError` | Last fetch failed |
-| `isSuccess` | Has data |
-| `isFetching` | A request is in flight (including background) |
-| `isLoading` | `isPending && isFetching` |
-| `isStale` | Data is considered stale |
+| `isPending` | No data yet (`status === 'pending'`) — also true while the query is disabled via `enabled: false` |
+| `isError` | The query is in the error state (`status === 'error'`) |
+| `isSuccess` | Has data (`status === 'success'`) |
+| `isFetching` | A request is in flight (including background refetches) |
+| `isLoading` | `isFetching && isPending` — the first fetch is in flight; use this for spinners on queries that can be disabled |
+| `isStale` | Data is older than `staleTime` (or was invalidated) |
+
+v4 → v5 renames: `status: 'loading'` → `'pending'`, `isLoading` → `isPending`, `isInitialLoading` → `isLoading`, `cacheTime` → `gcTime`, `keepPreviousData` → `placeholderData: keepPreviousData`, `useErrorBoundary` → `throwOnError`. Hooks take a single options object, and `onSuccess` / `onError` / `onSettled` were removed from `useQuery` (they still exist on `useMutation`).
 
 ## `useMutation`
 
@@ -132,15 +133,16 @@ function AddTodo() {
 }
 ```
 
-### Optimistic update (list item)
+### Optimistic update (single item)
 
 ```tsx
 useMutation({
   mutationFn: updateTodo,
-  onMutate: async (next) => {
+  // `next` is the full updated todo passed to mutate()
+  onMutate: async (next: Todo) => {
     await queryClient.cancelQueries({ queryKey: todoKeys.detail(next.id) })
-    const previous = queryClient.getQueryData(todoKeys.detail(next.id))
-    queryClient.setQueryData(todoKeys.detail(next.id), next)
+    const previous = queryClient.getQueryData<Todo>(todoKeys.detail(next.id))
+    queryClient.setQueryData<Todo>(todoKeys.detail(next.id), next)
     return { previous }
   },
   onError: (_err, next, ctx) => {
@@ -161,8 +163,9 @@ queryClient.invalidateQueries({ queryKey: todoKeys.all })
 // Exact key only
 queryClient.invalidateQueries({ queryKey: todoKeys.detail(id), exact: true })
 
-// Sync write
+// Sync write (value or immutable updater; returning undefined bails out)
 queryClient.setQueryData(todoKeys.detail(id), updatedTodo)
+queryClient.setQueryData<Todo>(todoKeys.detail(id), (old) => (old ? { ...old, done: true } : old))
 
 // Read
 queryClient.getQueryData(todoKeys.detail(id))
@@ -174,7 +177,7 @@ queryClient.removeQueries({ queryKey: todoKeys.detail(id) })
 ## Prefetch & initial data
 
 ```tsx
-// On hover / route intent
+// On hover / route intent (never throws; resolves to void)
 await queryClient.prefetchQuery({
   queryKey: todoKeys.detail(id),
   queryFn: () => fetchTodo(id),
@@ -189,7 +192,7 @@ useQuery({
 })
 ```
 
-With TanStack Router / Start, prefetch in a `loader` via `queryClient.ensureQueryData` so the page hydrates warm. See [start.md](start.md).
+With TanStack Router / Start, prefetch in a `loader` via `queryClient.ensureQueryData` (returns cached data, fetching only if the cache is empty) so the page hydrates warm. See [start.md](start.md).
 
 ## Dependent queries
 
@@ -228,8 +231,8 @@ const {
 } = useInfiniteQuery({
   queryKey: ['projects'],
   queryFn: ({ pageParam }) => fetchProjects(pageParam),
-  initialPageParam: 0,
-  getNextPageParam: (last) => last.nextCursor ?? undefined,
+  initialPageParam: 0,                                   // required in v5
+  getNextPageParam: (last) => last.nextCursor ?? null,   // null/undefined = no more pages
 })
 
 const projects = data?.pages.flatMap((p) => p.items) ?? []
@@ -254,29 +257,35 @@ function TodoView({ id }: { id: string }) {
 // </Suspense>
 ```
 
+`data` is always defined with `useSuspenseQuery`; errors go to the nearest error boundary. It does not accept `enabled` (or `placeholderData`) — render the component conditionally instead.
+
 ## Useful defaults cheat sheet
 
 | Option | Typical starting point |
 | ------ | ---------------------- |
-| `staleTime` | `60_000` for semi-static UI data; `0` (default) for always-fresh |
-| `gcTime` | How long inactive cache entries live (formerly `cacheTime`) |
-| `retry` | `1` or `2` for GETs; `false` for mutations you control |
-| `refetchOnWindowFocus` | `true` for dashboards; `false` for forms-heavy apps |
+| `staleTime` | `60_000` for semi-static UI data; `0` (default) for always-fresh; `Infinity` to never refetch automatically |
+| `gcTime` | How long unused cache entries live — default 5 min (formerly `cacheTime`) |
+| `retry` | Queries default to `3` (with exponential backoff), mutations to `0`; `1`–`2` or `false` is common for queries |
+| `refetchOnWindowFocus` | `true` (default) for dashboards; `false` for forms-heavy apps |
 | `enabled` | Gate on auth, ids, search length |
 
 ## Error handling patterns
 
 - Throw inside `queryFn` / `mutationFn` so Query sets error state.
-- Use `throwOnError` or an error boundary with Suspense queries for route-level failures.
-- Global handler:
+- `fetch` does not reject on HTTP errors — check `res.ok` and throw yourself.
+- `useSuspenseQuery` always throws errors to the nearest error boundary; for `useQuery` / `useMutation` opt in with `throwOnError: true` (or a predicate).
+- Global handlers go on the caches — they always run, once per query / mutation. An `onError` in `defaultOptions.mutations` is only a default: any mutation that defines its own `onError` replaces it.
 
 ```tsx
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+
 const queryClient = new QueryClient({
-  defaultOptions: {
-    mutations: {
-      onError: (err) => toast.error(err.message),
-    },
-  },
+  queryCache: new QueryCache({
+    onError: (err, query) => toast.error(`Load failed: ${err.message}`),
+  }),
+  mutationCache: new MutationCache({
+    onError: (err) => toast.error(err.message),
+  }),
 })
 ```
 
